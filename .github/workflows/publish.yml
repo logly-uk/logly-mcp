@@ -1,10 +1,13 @@
-# Publica en npm y crea la release de GitHub al subir una etiqueta vX.Y.Z.
+# Al subir una etiqueta vX.Y.Z: publica en npm, crea la release de GitHub con el bundle y publica en el registro MCP.
 # npm: Trusted Publishing (OIDC), sin tokens guardados. Se configura una vez en
 # npmjs.com → @logly-uk/mcp → Settings → Trusted Publisher (repo logly-uk/logly-mcp, workflow publish.yml).
+# Registro MCP: login por OIDC de GitHub (mcp-publisher login github-oidc), también sin secretos.
+# A mano (Actions → Publish → Run workflow) solo se publica en el registro MCP, para reintentarlo.
 name: Publish
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 permissions:
   contents: write
   id-token: write
@@ -18,16 +21,34 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - name: La etiqueta coincide con la versión
+        if: github.event_name == 'push'
         run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-      - run: npm ci
-      - run: npm publish --access public
+      - if: github.event_name == 'push'
+        run: npm ci
+      - if: github.event_name == 'push'
+        run: npm publish --access public
       - name: Bundle MCPB
+        if: github.event_name == 'push'
         run: |
           mkdir /tmp/logly-mcpb
           cp manifest.json index.js package.json /tmp/logly-mcpb/
           npm install --omit=dev --prefix /tmp/logly-mcpb
           npx --yes @anthropic-ai/mcpb pack /tmp/logly-mcpb logly.mcpb
       - name: Release de GitHub con el bundle
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" logly.mcpb --generate-notes
+      - name: Esperar a que npm muestre la versión (el registro MCP la comprueba)
+        run: |
+          V=$(node -p "require('./package.json').version")
+          for i in $(seq 1 60); do
+            [ "$(npm view @logly-uk/mcp version --prefer-online)" = "$V" ] && exit 0
+            sleep 10
+          done
+          echo "npm no muestra la versión $V tras 10 minutos"; exit 1
+      - name: Publicar en el registro MCP
+        run: |
+          curl -sL https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

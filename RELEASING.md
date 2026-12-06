@@ -33,12 +33,9 @@ organization `logly-uk`, repository `logly-mcp`, workflow `publish.yml`.
    `version` and `packages[0].version`).
 3. Commit and push to `main`: `git commit -m "vX.Y.Z: <summary>"`.
 4. Tag and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`. The workflow checks that the tag
-   matches `package.json`, publishes to npm, builds `logly.mcpb` and creates the GitHub release with it.
-5. Publish to the MCP registry (still manual):
-   ```
-   mcp-publisher login github   # only if the token has expired
-   mcp-publisher publish
-   ```
+   matches `package.json`, publishes to npm, builds `logly.mcpb`, creates the GitHub release with it,
+   waits until npm shows the version and publishes `server.json` to the MCP registry (GitHub OIDC login).
+5. If only the registry step failed: Actions → Publish → *Run workflow* (it only runs the registry part).
 
 ## Building the MCPB bundle
 
