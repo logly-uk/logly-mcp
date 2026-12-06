@@ -97,10 +97,14 @@ tool(
 
 tool(
   "logly_funnel_results",
-  "Completion counts and drop-off per step for one conversion funnel.",
-  { funnel_id: z.string().describe("Funnel ID, from logly_funnels."), days: daysArg },
-  ({ funnel_id, days }) =>
-    loglyApi(`/api/funnels/${encodeURIComponent(funnel_id)}/results`, { days: days ?? 30 })
+  "Completion counts and drop-off per step for one conversion funnel. Optionally restricted to the visits of one campaign.",
+  {
+    funnel_id: z.string().describe("Funnel ID, from logly_funnels."),
+    days: daysArg,
+    campaign: z.string().optional().describe("Only count visits that arrived with this utm_campaign (a name from logly_breakdown)."),
+  },
+  ({ funnel_id, days, campaign }) =>
+    loglyApi(`/api/funnels/${encodeURIComponent(funnel_id)}/results`, { days: days ?? 30, campaign })
 );
 
 tool(

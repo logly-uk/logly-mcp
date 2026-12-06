@@ -69,7 +69,7 @@ Add to `.cursor/mcp.json` in your project (or the global one):
 | `logly_realtime` | Visitors active right now. |
 | `logly_events` | Custom event counts. |
 | `logly_funnels` | List a site's conversion funnels and their steps. |
-| `logly_funnel_results` | Completion counts and drop-off per funnel step. |
+| `logly_funnel_results` | Completion counts and drop-off per funnel step, optionally for one campaign. |
 | `logly_install_snippet` | The `<script>` tag to add Logly to a site's `<head>`. |
 
 ### Date filters

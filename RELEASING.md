@@ -22,29 +22,23 @@ description. Then run the full cycle below.
 
 ## Release cycle
 
+Publishing to npm and the GitHub release are automatic: pushing a tag `vX.Y.Z` runs
+`.github/workflows/publish.yml` (npm **Trusted Publishing**, no token to store or renew).
+
+One-time setup on npmjs.com: `@logly-uk/mcp` → Settings → Trusted Publisher → GitHub Actions,
+organization `logly-uk`, repository `logly-mcp`, workflow `publish.yml`.
+
 1. Make the change in `index.js`.
-2. Bump `version` in `package.json`.
-3. Publish to npm:
-   ```
-   npm publish --access public
-   ```
-4. Set `version` in `manifest.json` to the same number.
-5. In `server.json`, update **both** the top-level `version` and
-   `packages[0].version`.
-6. Rebuild the MCPB bundle (see below).
-7. Publish to the MCP registry:
+2. Set the same `version` in `package.json`, `manifest.json` and `server.json` (both the top-level
+   `version` and `packages[0].version`).
+3. Commit and push to `main`: `git commit -m "vX.Y.Z: <summary>"`.
+4. Tag and push the tag: `git tag vX.Y.Z && git push origin vX.Y.Z`. The workflow checks that the tag
+   matches `package.json`, publishes to npm, builds `logly.mcpb` and creates the GitHub release with it.
+5. Publish to the MCP registry (still manual):
    ```
    mcp-publisher login github   # only if the token has expired
    mcp-publisher publish
    ```
-8. Commit, tag, push:
-   ```
-   git add -A
-   git commit -m "vX.Y.Z: <summary>"
-   git tag vX.Y.Z
-   git push --follow-tags
-   ```
-9. Create or update the GitHub release for the tag and attach `logly.mcpb`.
 
 ## Building the MCPB bundle
 

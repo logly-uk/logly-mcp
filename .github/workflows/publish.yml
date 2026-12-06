@@ -1,0 +1,33 @@
+# Publica en npm y crea la release de GitHub al subir una etiqueta vX.Y.Z.
+# npm: Trusted Publishing (OIDC), sin tokens guardados. Se configura una vez en
+# npmjs.com → @logly-uk/mcp → Settings → Trusted Publisher (repo logly-uk/logly-mcp, workflow publish.yml).
+name: Publish
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: La etiqueta coincide con la versión
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm ci
+      - run: npm publish --access public
+      - name: Bundle MCPB
+        run: |
+          mkdir /tmp/logly-mcpb
+          cp manifest.json index.js package.json /tmp/logly-mcpb/
+          npm install --omit=dev --prefix /tmp/logly-mcpb
+          npx --yes @anthropic-ai/mcpb pack /tmp/logly-mcpb logly.mcpb
+      - name: Release de GitHub con el bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" logly.mcpb --generate-notes
